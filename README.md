@@ -1,0 +1,102 @@
+# The November Cohort — Yearbook
+
+The yearbook for the **10Alytics AI School · AI Automation Engineering · November 2026 Cohort**.
+
+- **Frontend:** Next.js 16 (App Router, Tailwind CSS v4, Motion), hosted on Vercel
+- **Backend:** Google Apps Script web app ([apps-script/Code.gs](apps-script/Code.gs))
+- **Storage:** Google Sheets (profiles) + Google Drive (photos)
+
+```
+Browser ──► Next.js on Vercel (/api/submit, /api/update)  ← holds the secret
+                 │
+                 ▼
+          Apps Script web app ──► Google Sheet  (one row per student)
+                              └─► Drive folder  (one photo per student)
+```
+
+The browser never talks to Apps Script directly. That avoids CORS problems and keeps the secret and access code on the server.
+
+## Run it locally
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
+
+With no `.env.local`, the site runs in **demo mode** with six sample classmates and accepts any access code, so you can review the design before setting up Google.
+
+## Set up the backend (about 15 minutes, once)
+
+### 1. Create the Sheet and the folder
+1. Create a Google Sheet called **"November Cohort Yearbook"**. Copy its ID from the URL:
+   `https://docs.google.com/spreadsheets/d/`**`THIS_PART`**`/edit`
+2. Create a Google Drive folder called **"Yearbook Photos"**. Open it and copy its ID from the URL:
+   `https://drive.google.com/drive/folders/`**`THIS_PART`**
+
+### 2. Create the Apps Script project
+1. In the Sheet, go to **Extensions → Apps Script**.
+2. Delete the sample code, paste the contents of [apps-script/Code.gs](apps-script/Code.gs), and save.
+3. Go to **Project Settings (⚙) → Script Properties** and add:
+
+   | Property | Value |
+   |---|---|
+   | `SHEET_ID` | the Sheet ID from step 1 |
+   | `FOLDER_ID` | the folder ID from step 1 |
+   | `API_SECRET` | a long random string (see below) |
+   | `ADMIN_EMAIL` | *(optional)* your email, to be notified of new submissions |
+
+   To generate a secret in PowerShell:
+   ```powershell
+   -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | % {[char]$_})
+   ```
+4. In the editor, choose the **`setup`** function and click **Run**. Approve the permissions (Google warns that the app is unverified, because it's your own script: **Advanced → Go to project**). This creates the header row and the status dropdown.
+
+### 3. Deploy it as a web app
+1. **Deploy → New deployment → ⚙ → Web app**
+2. **Execute as:** Me  **Who has access:** Anyone
+3. Click **Deploy** and copy the **Web app URL** (it ends in `/exec`).
+
+> "Anyone" is required so Vercel can reach it. Without the `API_SECRET` the script refuses every request, so the URL alone is useless to anyone else.
+>
+> After editing `Code.gs` later, use **Deploy → Manage deployments → ✏️ → Version: New version** so the URL stays the same.
+
+### 4. Connect the site
+Create `.env.local` (copy `.env.example`) and fill in:
+
+```
+APPS_SCRIPT_URL=https://script.google.com/macros/s/…/exec
+APPS_SCRIPT_SECRET=<same value as API_SECRET>
+ACCESS_CODE=<the code you'll share in the cohort chat>
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+```
+
+Restart `npm run dev`. The site now uses real data.
+
+## Deploy to Vercel
+1. Push this folder to a GitHub repository.
+2. In Vercel: **Add New → Project → import the repo**.
+3. Add the same four environment variables (set `NEXT_PUBLIC_SITE_URL` to your Vercel URL).
+4. Deploy.
+
+## Moderating profiles (until the admin dashboard exists)
+Every new or edited profile arrives with status **pending**. In the Sheet's `status` column:
+
+- **approved**: the profile appears on the site within about a minute
+- **hidden**: the profile is removed from the site
+- **pending**: waiting for review
+
+Each student gets a private **edit link** (`/edit/<token>`) after submitting. If a student loses theirs, find their row and send them `https://<your-site>/edit/<editToken>`.
+
+## Project map
+
+| Path | What it is |
+|---|---|
+| `apps-script/Code.gs` | The whole backend: list, submit, update, photo upload |
+| `src/lib/backend.ts` | Server-side client for Apps Script (and demo mode) |
+| `src/lib/schema.ts` | Form fields, limits and validation (shared by client and server) |
+| `src/lib/site.ts` | Cohort name, class size and other copy |
+| `src/app/page.tsx` | Cover, class grid and quote wall |
+| `src/app/class/[id]` | Individual profile page |
+| `src/app/sign`, `src/app/edit/[token]` | Submission and edit form |
+| `src/components/profile-form.tsx` | Three-step form with live preview |
+| `src/components/photo-picker.tsx` | Photo picker and 4:5 cropper |

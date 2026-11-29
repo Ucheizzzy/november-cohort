@@ -96,6 +96,20 @@ Every new or edited profile arrives as **pending**. From the dashboard you can:
 
 You can still change the `status` cell directly in the Sheet (`pending` / `approved` / `hidden`). The site picks it up within about a minute.
 
+### Facilitators (`/admin/facilitators`)
+Add, edit (including the photo), hide, reorder (↑/↓) and delete facilitators. Visible facilitators appear in **The Faculty** section on the cover page and in the PDF. With one facilitator it's a featured spread; with two or more they sit side by side. Facilitator email and phone are private: they never appear on the site or in the PDF.
+
+### Yearbook PDF
+The **Yearbook PDF** panel on the Students tab lets you **Preview** the PDF at any time. When you're happy, click **Publish for everyone**: a *Download the yearbook (PDF)* button then appears on the cover page. **Unpublish** removes it again.
+
+The PDF is an A4 document built from the latest data: cover, The Faculty, the class portrait grid, one page per approved student (alphabetical), The Wall of quotes, and a back cover. Email addresses and phone numbers are never included. Public downloads are cached for 5 minutes.
+
+### Upgrading the Apps Script
+When `apps-script/Code.gs` changes:
+1. Paste the new code into your Apps Script project and save.
+2. Run **`setup`** once. It safely adds any new tabs (`Facilitators`, `Settings`) and columns (e.g. `phone`) without touching existing data.
+3. **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.**
+
 ## Project map
 
 | Path | What it is |

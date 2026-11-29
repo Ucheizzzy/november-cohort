@@ -1,7 +1,16 @@
 import "server-only";
-import { demoProfiles } from "./demo";
-import type { AdminProfile, OwnerProfile, Profile, ProfileStatus } from "./types";
-import type { ProfileInput } from "./schema";
+import { demoFacilitators, demoProfiles } from "./demo";
+import type {
+  AdminFacilitator,
+  AdminProfile,
+  Facilitator,
+  FacilitatorStatus,
+  OwnerProfile,
+  Profile,
+  ProfileStatus,
+  Yearbook,
+} from "./types";
+import type { FacilitatorInput, ProfileInput } from "./schema";
 
 const SCRIPT_URL = process.env.APPS_SCRIPT_URL;
 const SCRIPT_SECRET = process.env.APPS_SCRIPT_SECRET;
@@ -12,7 +21,8 @@ export const isDemo = !SCRIPT_URL || !SCRIPT_SECRET;
 export const PROFILES_TAG = "profiles";
 
 type RawProfile = Omit<Profile, "photoUrl"> & { photoFileId: string };
-type RawOwner = RawProfile & { email: string; status: OwnerProfile["status"] };
+type RawOwner = RawProfile & { email: string; phone?: string; status: OwnerProfile["status"] };
+type RawFacilitator = Omit<Facilitator, "photoUrl" | "sortOrder"> & { photoFileId: string; sortOrder: string | number };
 
 export type PhotoPayload = { base64: string; mimeType: string };
 
@@ -69,21 +79,55 @@ async function scriptPost<T>(payload: Record<string, unknown>) {
 
 const byName = (a: Profile, b: Profile) => a.fullName.localeCompare(b.fullName);
 
+function toFacilitator({ photoFileId, sortOrder, ...rest }: RawFacilitator): Facilitator {
+  return { ...rest, sortOrder: Number(sortOrder) || 0, photoUrl: drivePhotoUrl(photoFileId) };
+}
+
+/**
+ * Everything the public site shows: approved students (alphabetical), the
+ * submission count, visible facilitators (in display order) and whether the
+ * PDF is published. Cached for 60 seconds.
+ */
+export async function getYearbook(): Promise<Yearbook> {
+  if (isDemo) {
+    return {
+      profiles: [...demoProfiles].sort(byName),
+      submitted: demoProfiles.length,
+      facilitators: demoFacilitators,
+      pdfPublished: true,
+    };
+  }
+  const body = await scriptGet<{
+    profiles: RawProfile[];
+    submitted: number;
+    facilitators?: RawFacilitator[];
+    settings?: Record<string, string>;
+  }>({ action: "list" }, 60);
+  return {
+    profiles: body.profiles.map(toProfile).sort(byName),
+    submitted: body.submitted,
+    // Older Apps Script deployments don't return these yet.
+    facilitators: (body.facilitators ?? []).map(toFacilitator),
+    pdfPublished: body.settings?.pdfPublished === "true",
+  };
+}
+
 /** Approved profiles (alphabetical) plus how many classmates have submitted in total. */
 export async function listProfiles(): Promise<{ profiles: Profile[]; submitted: number }> {
-  if (isDemo) return { profiles: [...demoProfiles].sort(byName), submitted: demoProfiles.length };
-  const body = await scriptGet<{ profiles: RawProfile[]; submitted: number }>({ action: "list" }, 60);
-  return { profiles: body.profiles.map(toProfile).sort(byName), submitted: body.submitted };
+  const { profiles, submitted } = await getYearbook();
+  return { profiles, submitted };
 }
 
 export async function getProfileByToken(token: string): Promise<OwnerProfile | null> {
   if (isDemo) {
-    return token === "demo" ? { ...demoProfiles[0], email: "amara@example.com", status: "pending" } : null;
+    return token === "demo"
+      ? { ...demoProfiles[0], email: "amara@example.com", phone: "", status: "pending" }
+      : null;
   }
   try {
     const body = await scriptGet<{ profile: RawOwner }>({ action: "byToken", token }, false);
-    const { email, status, ...rest } = body.profile;
-    return { ...toProfile(rest), email, status };
+    const { email, phone, status, ...rest } = body.profile;
+    return { ...toProfile(rest), email, phone: phone ?? "", status };
   } catch (err) {
     if (err instanceof BackendError && err.code === "not_found") return null;
     throw err;
@@ -105,27 +149,79 @@ export async function updateProfile(token: string, data: ProfileInput, photo: Ph
 /* ───────────────────────── Admin (server-only, caller must check the session) ───────────────────────── */
 
 type RawAdmin = RawOwner & { updatedAt: string; editToken: string };
+type RawAdminFacilitator = RawFacilitator & {
+  email: string;
+  phone: string;
+  status: FacilitatorStatus;
+  createdAt: string;
+  updatedAt: string;
+};
 
 const demoStatuses: ProfileStatus[] = ["approved", "pending", "approved", "hidden", "approved", "pending"];
 
-export async function adminListProfiles(): Promise<AdminProfile[]> {
+export type AdminData = {
+  profiles: AdminProfile[];
+  facilitators: AdminFacilitator[];
+  pdfPublished: boolean;
+  /** The deployed Apps Script predates facilitators and settings: redeploy a new version. */
+  backendOutdated: boolean;
+};
+
+/** Every student and facilitator regardless of status, plus settings. Never cached. */
+export async function adminGetData(): Promise<AdminData> {
   if (isDemo) {
-    return demoProfiles.map((p, i) => ({
-      ...p,
-      email: `${p.fullName.split(" ")[0].toLowerCase()}@example.com`,
-      status: demoStatuses[i % demoStatuses.length],
-      updatedAt: p.createdAt,
-      editToken: "demo",
-    }));
+    return {
+      profiles: demoProfiles.map((p, i) => ({
+        ...p,
+        email: `${p.fullName.split(" ")[0].toLowerCase()}@example.com`,
+        phone: "+234 801 234 5678",
+        status: demoStatuses[i % demoStatuses.length],
+        updatedAt: p.createdAt,
+        editToken: "demo",
+      })),
+      facilitators: demoFacilitators.map((f) => ({
+        ...f,
+        email: "facilitator@example.com",
+        phone: "",
+        status: "visible" as const,
+        createdAt: "2026-11-01T09:00:00.000Z",
+        updatedAt: "2026-11-01T09:00:00.000Z",
+      })),
+      pdfPublished: false,
+      backendOutdated: false,
+    };
   }
-  const body = await scriptGet<{ profiles: RawAdmin[] }>({ action: "adminList" }, false);
-  return body.profiles.map(({ email, status, updatedAt, editToken, ...rest }) => ({
-    ...toProfile(rest),
-    email,
-    status,
-    updatedAt,
-    editToken,
-  }));
+  const body = await scriptGet<{
+    profiles: RawAdmin[];
+    facilitators?: RawAdminFacilitator[];
+    settings?: Record<string, string>;
+  }>({ action: "adminList" }, false);
+
+  return {
+    profiles: body.profiles.map(({ email, phone, status, updatedAt, editToken, ...rest }) => ({
+      ...toProfile(rest),
+      email,
+      phone: phone ?? "",
+      status,
+      updatedAt,
+      editToken,
+    })),
+    // `facilitators` is missing until the new Apps Script version is deployed.
+    facilitators: (body.facilitators ?? []).map(({ email, phone, status, createdAt, updatedAt, ...rest }) => ({
+      ...toFacilitator(rest),
+      email,
+      phone,
+      status,
+      createdAt,
+      updatedAt,
+    })),
+    pdfPublished: body.settings?.pdfPublished === "true",
+    backendOutdated: !Array.isArray(body.facilitators),
+  };
+}
+
+export async function adminListProfiles(): Promise<AdminProfile[]> {
+  return (await adminGetData()).profiles;
 }
 
 export async function adminSetStatus(id: string, status: ProfileStatus) {
@@ -141,4 +237,35 @@ export async function adminUpdateProfile(id: string, data: ProfileInput, photo: 
 export async function adminDeleteProfile(id: string) {
   if (isDemo) return;
   await scriptPost({ action: "adminDelete", id });
+}
+
+/* ── Facilitators ── */
+
+/** Creates a facilitator when id is null, otherwise updates it. */
+export async function adminSaveFacilitator(id: string | null, data: FacilitatorInput, photo: PhotoPayload | null) {
+  if (isDemo) return { id: id ?? "demo-facilitator" };
+  const body = await scriptPost<{ id: string }>({ action: "facilitatorSave", id, data, photo });
+  return { id: body.id };
+}
+
+export async function adminSetFacilitatorStatus(id: string, status: FacilitatorStatus) {
+  if (isDemo) return;
+  await scriptPost({ action: "facilitatorSetStatus", id, status });
+}
+
+export async function adminMoveFacilitator(id: string, direction: "up" | "down") {
+  if (isDemo) return;
+  await scriptPost({ action: "facilitatorMove", id, direction });
+}
+
+export async function adminDeleteFacilitator(id: string) {
+  if (isDemo) return;
+  await scriptPost({ action: "facilitatorDelete", id });
+}
+
+/* ── Settings ── */
+
+export async function adminSetPdfPublished(published: boolean) {
+  if (isDemo) return;
+  await scriptPost({ action: "setSetting", settingKey: "pdfPublished", value: published ? "true" : "false" });
 }

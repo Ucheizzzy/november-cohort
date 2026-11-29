@@ -9,8 +9,16 @@ import {
   passwordMatches,
   startAdminSession,
 } from "@/lib/admin-auth";
-import { adminDeleteProfile, adminSetStatus, BackendError } from "@/lib/backend";
-import type { ProfileStatus } from "@/lib/types";
+import {
+  adminDeleteFacilitator,
+  adminDeleteProfile,
+  adminMoveFacilitator,
+  adminSetFacilitatorStatus,
+  adminSetPdfPublished,
+  adminSetStatus,
+  BackendError,
+} from "@/lib/backend";
+import type { FacilitatorStatus, ProfileStatus } from "@/lib/types";
 
 export type LoginState = { error?: string } | undefined;
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -55,4 +63,26 @@ export async function setStatusAction(id: string, status: ProfileStatus) {
 
 export async function deleteProfileAction(id: string) {
   return guarded(() => adminDeleteProfile(id));
+}
+
+/* ── Facilitators ── */
+
+export async function setFacilitatorStatusAction(id: string, status: FacilitatorStatus) {
+  if (status !== "visible" && status !== "hidden") return { ok: false, error: "Unknown status." } as ActionResult;
+  return guarded(() => adminSetFacilitatorStatus(id, status));
+}
+
+export async function moveFacilitatorAction(id: string, direction: "up" | "down") {
+  if (direction !== "up" && direction !== "down") return { ok: false, error: "Unknown direction." } as ActionResult;
+  return guarded(() => adminMoveFacilitator(id, direction));
+}
+
+export async function deleteFacilitatorAction(id: string) {
+  return guarded(() => adminDeleteFacilitator(id));
+}
+
+/* ── Yearbook PDF ── */
+
+export async function setPdfPublishedAction(published: boolean) {
+  return guarded(() => adminSetPdfPublished(Boolean(published)));
 }

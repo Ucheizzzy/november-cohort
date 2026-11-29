@@ -211,6 +211,8 @@ export function Dashboard({ profiles }: { profiles: AdminProfile[] }) {
                     <p className="text-sm leading-relaxed whitespace-pre-line text-ink-soft">{p.bio}</p>
                     <dl className="grid gap-4 text-sm sm:grid-cols-2">
                       {[
+                        ["Email", p.email],
+                        ["Phone", p.phone],
                         ["Goes by", p.preferredName],
                         ["City", p.location],
                         ["Most likely to", p.mostLikelyTo],

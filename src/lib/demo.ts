@@ -1,4 +1,27 @@
-import type { Profile } from "./types";
+import type { Facilitator, Profile } from "./types";
+
+export const demoFacilitators: Facilitator[] = [
+  {
+    id: "demo-lead",
+    sortOrder: 1,
+    fullName: "Adaeze Nwankwo",
+    role: "Lead Facilitator, AI Automation Engineering",
+    bio: "Automation architect who has spent a decade helping teams replace repetitive work with reliable systems. Adaeze designed the cohort's curriculum, from first webhooks to production-grade AI agents.",
+    note: "You came in curious and you leave as builders. Keep shipping, keep asking better questions, and never stop automating the boring parts. I'm proud of every one of you.",
+    linkedin: "https://www.linkedin.com/",
+    photoUrl: null,
+  },
+  {
+    id: "demo-assistant",
+    sortOrder: 2,
+    fullName: "Samuel Adeyemi",
+    role: "Assistant Facilitator",
+    bio: "Workflow engineer and the cohort's go-to debugger. Samuel ran the lab sessions and office hours, and answered more 'why isn't my webhook firing?' messages than anyone can count.",
+    note: "Every error message you fought through made you better. Remember: read the logs first.",
+    linkedin: "https://www.linkedin.com/",
+    photoUrl: null,
+  },
+];
 
 // Sample classmates shown only while the Apps Script backend isn't connected,
 // so the design can be reviewed before any real data exists.

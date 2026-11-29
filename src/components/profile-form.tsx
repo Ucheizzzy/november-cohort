@@ -25,7 +25,7 @@ const STEPS: { title: string; blurb: string; fields: ProfileField[] }[] = [
   {
     title: "The basics",
     blurb: "Who you are and what you do.",
-    fields: ["fullName", "preferredName", "email", "location", "headline"],
+    fields: ["fullName", "preferredName", "email", "phone", "location", "headline"],
   },
   {
     title: "Your story",
@@ -206,14 +206,26 @@ export function ProfileForm({ mode, initial }: { mode: Mode; initial: ProfileInp
                       <TextField {...bind("fullName")} label="Full name" placeholder="Amara Okafor" autoComplete="name" />
                       <TextField {...bind("preferredName")} label="What should we call you?" optional placeholder="Amy" />
                     </div>
-                    <TextField
-                      {...bind("email")}
-                      label="Email"
-                      type="email"
-                      hint="Private. Only admins see this. We use it to stop duplicate entries."
-                      autoComplete="email"
-                      placeholder="you@example.com"
-                    />
+                    <div className="grid gap-7 sm:grid-cols-2">
+                      <TextField
+                        {...bind("email")}
+                        label="Email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                      />
+                      <TextField
+                        {...bind("phone")}
+                        label="Phone (WhatsApp)"
+                        optional
+                        type="tel"
+                        autoComplete="tel"
+                        placeholder="+234 801 234 5678"
+                      />
+                    </div>
+                    <p className="-mt-4 text-sm text-muted">
+                      Your email and phone number are private. Only admins can see them.
+                    </p>
                     <div className="grid gap-7 sm:grid-cols-2">
                       <TextField {...bind("location")} label="City" optional placeholder="Lagos" />
                       <TextField {...bind("headline")} label="Headline" placeholder="Ops lead turned automation engineer" />

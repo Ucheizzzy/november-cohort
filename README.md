@@ -100,3 +100,7 @@ Each student gets a private **edit link** (`/edit/<token>`) after submitting. If
 | `src/app/sign`, `src/app/edit/[token]` | Submission and edit form |
 | `src/components/profile-form.tsx` | Three-step form with live preview |
 | `src/components/photo-picker.tsx` | Photo picker and 4:5 cropper |
+
+<!-- https://drive.google.com/drive/folders/1hyazJSrcVx4Qr1JP-JlkHnpuKC3kETmW?usp=sharing
+
+https://docs.google.com/spreadsheets/d/13Fti4weFhtxXQapS32_wk9rHpQr88JUnyMNXitDCq1E/edit?gid=0#gid=0 -->

@@ -1,6 +1,6 @@
 import "server-only";
 import { demoProfiles } from "./demo";
-import type { OwnerProfile, Profile } from "./types";
+import type { AdminProfile, OwnerProfile, Profile, ProfileStatus } from "./types";
 import type { ProfileInput } from "./schema";
 
 const SCRIPT_URL = process.env.APPS_SCRIPT_URL;
@@ -100,4 +100,45 @@ export async function updateProfile(token: string, data: ProfileInput, photo: Ph
   if (isDemo) return { id: "demo-amara" };
   const body = await scriptPost<{ id: string }>({ action: "update", token, data, photo });
   return { id: body.id };
+}
+
+/* ───────────────────────── Admin (server-only, caller must check the session) ───────────────────────── */
+
+type RawAdmin = RawOwner & { updatedAt: string; editToken: string };
+
+const demoStatuses: ProfileStatus[] = ["approved", "pending", "approved", "hidden", "approved", "pending"];
+
+export async function adminListProfiles(): Promise<AdminProfile[]> {
+  if (isDemo) {
+    return demoProfiles.map((p, i) => ({
+      ...p,
+      email: `${p.fullName.split(" ")[0].toLowerCase()}@example.com`,
+      status: demoStatuses[i % demoStatuses.length],
+      updatedAt: p.createdAt,
+      editToken: "demo",
+    }));
+  }
+  const body = await scriptGet<{ profiles: RawAdmin[] }>({ action: "adminList" }, false);
+  return body.profiles.map(({ email, status, updatedAt, editToken, ...rest }) => ({
+    ...toProfile(rest),
+    email,
+    status,
+    updatedAt,
+    editToken,
+  }));
+}
+
+export async function adminSetStatus(id: string, status: ProfileStatus) {
+  if (isDemo) return;
+  await scriptPost({ action: "adminSetStatus", id, status });
+}
+
+export async function adminUpdateProfile(id: string, data: ProfileInput, photo: PhotoPayload | null) {
+  if (isDemo) return;
+  await scriptPost({ action: "adminUpdate", id, data, photo });
+}
+
+export async function adminDeleteProfile(id: string) {
+  if (isDemo) return;
+  await scriptPost({ action: "adminDelete", id });
 }

@@ -23,3 +23,8 @@ export type OwnerProfile = Profile & {
   email: string;
   status: ProfileStatus;
 };
+
+export type AdminProfile = OwnerProfile & {
+  updatedAt: string;
+  editToken: string;
+};

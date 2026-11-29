@@ -80,7 +80,7 @@ export default async function ProfilePage({ params }: Params) {
                 />
                 <div className="mt-4 flex items-center justify-between px-1">
                   <span className="kicker text-muted">
-                    No. {pad(number)} / {pad(Math.max(count, site.classSize))}
+                    No. {pad(number)}
                   </span>
                   <span className="kicker text-muted">{site.cohort}</span>
                 </div>

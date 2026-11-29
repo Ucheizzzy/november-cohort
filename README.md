@@ -67,25 +67,34 @@ Create `.env.local` (copy `.env.example`) and fill in:
 APPS_SCRIPT_URL=https://script.google.com/macros/s/…/exec
 APPS_SCRIPT_SECRET=<same value as API_SECRET>
 ACCESS_CODE=<the code you'll share in the cohort chat>
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
+ADMIN_PASSWORD=<a long password for /admin>
 ```
+
+`NEXT_PUBLIC_SITE_URL` is optional: on Vercel the site's address is detected automatically. Set it only if you add a custom domain.
 
 Restart `npm run dev`. The site now uses real data.
 
 ## Deploy to Vercel
 1. Push this folder to a GitHub repository.
 2. In Vercel: **Add New → Project → import the repo**.
-3. Add the same four environment variables (set `NEXT_PUBLIC_SITE_URL` to your Vercel URL).
+3. Add the environment variables from `.env.example` (`NEXT_PUBLIC_SITE_URL` can stay empty).
 4. Deploy.
 
-## Moderating profiles (until the admin dashboard exists)
-Every new or edited profile arrives with status **pending**. In the Sheet's `status` column:
+## Admin dashboard (`/admin`)
+Set `ADMIN_PASSWORD` (and optionally `ADMIN_SESSION_SECRET`), then visit `/admin` and log in. Sessions last 12 hours.
 
-- **approved**: the profile appears on the site within about a minute
-- **hidden**: the profile is removed from the site
-- **pending**: waiting for review
+Every new or edited profile arrives as **pending**. From the dashboard you can:
 
-Each student gets a private **edit link** (`/edit/<token>`) after submitting. If a student loses theirs, find their row and send them `https://<your-site>/edit/<editToken>`.
+- **Approve** a page (it goes live within seconds), **Hide** it, or **Restore** a hidden one
+- Expand a row to read the full submission before approving
+- **Edit** any page, including replacing the photo. Admin edits keep the current status.
+- **Copy a student's private edit link** if they lose theirs
+- **Delete** a page permanently (removes the Sheet row and the Drive photo)
+- **Export CSV** of every submission
+
+> After updating `apps-script/Code.gs`, redeploy it: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. The URL stays the same.
+
+You can still change the `status` cell directly in the Sheet (`pending` / `approved` / `hidden`). The site picks it up within about a minute.
 
 ## Project map
 

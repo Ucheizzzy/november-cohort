@@ -1,7 +1,11 @@
 @import "tailwindcss";
 
+/* `dark:` utilities follow the theme chosen with the toggle (data-theme on <html>). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* ── Brand + paper palette ─────────────────────────────────────────── */
 :root {
+  color-scheme: light;
   --paper: #faf8f5;
   --paper-2: #f2eee8;
   --card: #ffffff;
@@ -16,16 +20,15 @@
   --brand-gradient: linear-gradient(100deg, var(--brand-magenta) 0%, var(--brand-violet) 45%, var(--brand-blue) 100%);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0a0a12;
-    --paper-2: #11111c;
-    --card: #15151f;
-    --ink: #f4f2ee;
-    --ink-soft: #c5c3d0;
-    --muted: #8d8b9d;
-    --line: #26253a;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0a0a12;
+  --paper-2: #11111c;
+  --card: #15151f;
+  --ink: #f4f2ee;
+  --ink-soft: #c5c3d0;
+  --muted: #8d8b9d;
+  --line: #26253a;
 }
 
 @theme inline {

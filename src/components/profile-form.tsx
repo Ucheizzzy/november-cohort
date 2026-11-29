@@ -10,7 +10,14 @@ import { Portrait } from "./portrait";
 
 type Mode =
   | { kind: "create" }
-  | { kind: "edit"; token: string; status: ProfileStatus; photoUrl: string | null; id: string };
+  | { kind: "edit"; token: string; status: ProfileStatus; photoUrl: string | null; id: string }
+  | { kind: "admin"; id: string; status: ProfileStatus; photoUrl: string | null };
+
+const ENDPOINT: Record<Mode["kind"], string> = {
+  create: "/api/submit",
+  edit: "/api/update",
+  admin: "/api/admin/update",
+};
 
 type Errors = Partial<Record<ProfileField | "accessCode" | "photo", string>>;
 
@@ -45,7 +52,7 @@ export function ProfileForm({ mode, initial }: { mode: Mode; initial: ProfileInp
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<{ editUrl?: string } | null>(null);
 
-  const existingPhoto = mode.kind === "edit" ? mode.photoUrl : null;
+  const existingPhoto = mode.kind === "create" ? null : mode.photoUrl;
   const previewPhoto = photo ?? existingPhoto;
   const isLast = step === STEPS.length - 1;
 
@@ -105,12 +112,13 @@ export function ProfileForm({ mode, initial }: { mode: Mode; initial: ProfileInp
     setSubmitting(true);
     setServerError(null);
     try {
-      const res = await fetch(mode.kind === "create" ? "/api/submit" : "/api/update", {
+      const res = await fetch(ENDPOINT[mode.kind], {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           accessCode: mode.kind === "create" ? accessCode : undefined,
           token: mode.kind === "edit" ? mode.token : undefined,
+          id: mode.kind === "admin" ? mode.id : undefined,
           data: values,
           photo: photo ? { base64: photo, mimeType: "image/jpeg" } : undefined,
         }),
@@ -464,7 +472,9 @@ function Success({ mode, editUrl, name }: { mode: Mode; editUrl?: string; name: 
         )}
       </h2>
       <p className="mx-auto mt-6 max-w-lg text-lg text-ink-soft">
-        An admin will review your page shortly. It will appear in the yearbook as soon as it’s approved.
+        {mode.kind === "admin"
+          ? "The page keeps its current status. The public yearbook updates within a minute."
+          : "An admin will review your page shortly. It will appear in the yearbook as soon as it’s approved."}
       </p>
 
       {editUrl && (
@@ -493,13 +503,21 @@ function Success({ mode, editUrl, name }: { mode: Mode; editUrl?: string; name: 
         </div>
       )}
 
-      <div className="mt-10 flex justify-center gap-3">
-        <Link href="/" className="rounded-full px-6 py-3 font-medium text-ink ring-1 ring-line hover:bg-card">
-          Back to the yearbook
-        </Link>
-        {mode.kind === "edit" && mode.status === "approved" && (
-          <Link href={`/class/${mode.id}`} className="rounded-full bg-ink px-6 py-3 font-medium text-paper">
-            View your page
+      <div className="mt-10 flex flex-wrap justify-center gap-3">
+        {mode.kind === "admin" ? (
+          <>
+            <Link href="/admin" className="rounded-full bg-ink px-6 py-3 font-medium text-paper">
+              Back to editor’s desk
+            </Link>
+            {mode.status === "approved" && (
+              <Link href={`/class/${mode.id}`} className="rounded-full px-6 py-3 font-medium text-ink ring-1 ring-line hover:bg-card">
+                View page
+              </Link>
+            )}
+          </>
+        ) : (
+          <Link href="/" className="rounded-full px-6 py-3 font-medium text-ink ring-1 ring-line hover:bg-card">
+            Back to the yearbook
           </Link>
         )}
       </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./logo";
+import { ThemeToggle } from "./theme-toggle";
 
 export function SiteHeader() {
   return (
@@ -16,9 +17,10 @@ export function SiteHeader() {
           <Link href="/#wall" className="hidden rounded-full px-3 py-2 text-ink-soft transition hover:text-ink sm:block">
             The Wall
           </Link>
+          <ThemeToggle />
           <Link
             href="/sign"
-            className="rounded-full bg-ink px-4 py-2 font-medium text-paper transition hover:opacity-85 sm:ml-2"
+            className="ml-1 rounded-full bg-ink px-4 py-2 font-medium whitespace-nowrap text-paper transition hover:opacity-85 sm:ml-2"
           >
             Sign the yearbook
           </Link>

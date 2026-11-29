@@ -62,6 +62,10 @@ function doGet(e) {
       return json_(row ? { ok: true, profile: ownerView_(row) } : { ok: false, error: 'not_found' });
     }
 
+    if (p.action === 'adminList') {
+      return json_({ ok: true, profiles: rows.map(adminView_) });
+    }
+
     return json_({ ok: false, error: 'unknown_action' });
   } catch (err) {
     console.error(err);
@@ -80,6 +84,9 @@ function doPost(e) {
 
     if (body.action === 'submit') return json_(submit_(body));
     if (body.action === 'update') return json_(update_(body));
+    if (body.action === 'adminSetStatus') return json_(adminSetStatus_(body));
+    if (body.action === 'adminUpdate') return json_(adminUpdate_(body));
+    if (body.action === 'adminDelete') return json_(adminDelete_(body));
     return json_({ ok: false, error: 'unknown_action' });
   } catch (err) {
     console.error(err);
@@ -127,6 +134,49 @@ function update_(body) {
   const row = body.token ? rows.find(function (r) { return r.editToken === body.token; }) : null;
   if (!row) return { ok: false, error: 'not_found' };
 
+  // Student edits go back to the moderation queue; hidden profiles stay hidden.
+  return applyEdit_(sh, rows, row, body, row.status === 'hidden' ? 'hidden' : 'pending', 'Yearbook profile edited');
+}
+
+/* ───────────────────────── Admin actions ───────────────────────── */
+
+function findById_(rows, id) {
+  return id ? rows.find(function (r) { return r.id === id; }) : null;
+}
+
+function adminSetStatus_(body) {
+  if (STATUSES.indexOf(body.status) < 0) return { ok: false, error: 'bad_status' };
+  const sh = sheet_();
+  const row = findById_(readAll_(sh), body.id);
+  if (!row) return { ok: false, error: 'not_found' };
+  sh.getRange(row._row, HEADERS.indexOf('status') + 1).setValue(body.status);
+  sh.getRange(row._row, HEADERS.indexOf('updatedAt') + 1).setValue(new Date().toISOString());
+  return { ok: true };
+}
+
+function adminUpdate_(body) {
+  const sh = sheet_();
+  const rows = readAll_(sh);
+  const row = findById_(rows, body.id);
+  if (!row) return { ok: false, error: 'not_found' };
+  // Admin edits keep the current status.
+  return applyEdit_(sh, rows, row, body, row.status, null);
+}
+
+function adminDelete_(body) {
+  const sh = sheet_();
+  const row = findById_(readAll_(sh), body.id);
+  if (!row) return { ok: false, error: 'not_found' };
+  if (row.photoFileId) {
+    try { DriveApp.getFileById(row.photoFileId).setTrashed(true); } catch (_) { /* already gone */ }
+  }
+  sh.deleteRow(row._row);
+  return { ok: true };
+}
+
+/* ───────────────────────── Shared edit logic ───────────────────────── */
+
+function applyEdit_(sh, rows, row, body, status, notifySubject) {
   const data = clean_(body.data || {});
   if (!data.fullName || !data.email) return { ok: false, error: 'missing_fields' };
   const email = data.email.toLowerCase();
@@ -145,14 +195,13 @@ function update_(body) {
 
   const record = Object.assign({}, row, data, {
     updatedAt: new Date().toISOString(),
-    // Edits go back to the moderation queue; hidden profiles stay hidden.
-    status: row.status === 'hidden' ? 'hidden' : 'pending',
+    status: status,
     photoFileId: photoFileId,
   });
 
   sh.getRange(row._row, 1, 1, HEADERS.length)
     .setValues([HEADERS.map(function (h) { return safe_(record[h]); })]);
-  notify_('Yearbook profile edited', record);
+  if (notifySubject) notify_(notifySubject, record);
   return { ok: true, id: row.id };
 }
 
@@ -209,6 +258,13 @@ function ownerView_(r) {
   const o = publicView_(r);
   o.email = r.email;
   o.status = r.status;
+  return o;
+}
+
+function adminView_(r) {
+  const o = ownerView_(r);
+  o.updatedAt = r.updatedAt;
+  o.editToken = r.editToken;
   return o;
 }
 

@@ -11,13 +11,11 @@ export const revalidate = 60;
 
 export default async function HomePage() {
   const { profiles, submitted } = await listProfiles();
-  const signed = Math.min(submitted, site.classSize);
-  const emptySeats = Math.max(site.classSize - profiles.length, 0);
   const quotes = profiles.filter((p) => p.quote);
 
   return (
     <>
-      <Cover profiles={profiles} signed={signed} />
+      <Cover profiles={profiles} signed={submitted} />
       <NameTicker profiles={profiles} />
 
       {/* ── 01 The Class ─────────────────────────────────────────── */}
@@ -30,7 +28,7 @@ export default async function HomePage() {
               Meet the class of <span className="whitespace-nowrap italic text-brand">November ’26</span>
             </>
           }
-          intro={`${site.classSize} engineers who spent the season teaching machines to handle the busywork. Hover a portrait for their yearbook quote; open it for the full story.`}
+          intro={`The engineers who spent the season teaching machines to handle the busywork. Hover a portrait for their yearbook quote; open it for the full story.`}
         />
 
         <div className="mt-16 grid grid-cols-1 gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -39,11 +37,9 @@ export default async function HomePage() {
               <ProfileCard profile={p} number={i + 1} />
             </Reveal>
           ))}
-          {Array.from({ length: emptySeats }, (_, i) => (
-            <Reveal key={`seat-${i}`} delay={((profiles.length + i) % 4) * 0.08}>
-              <EmptySeat number={profiles.length + i + 1} />
-            </Reveal>
-          ))}
+          <Reveal delay={(profiles.length % 4) * 0.08}>
+            <EmptySeat number={profiles.length + 1} />
+          </Reveal>
         </div>
       </section>
 
@@ -81,8 +77,6 @@ export default async function HomePage() {
 /* ───────────────────────── Sections ───────────────────────── */
 
 function Cover({ profiles, signed }: { profiles: Profile[]; signed: number }) {
-  const pct = Math.round((signed / site.classSize) * 100);
-
   return (
     <section className="relative overflow-hidden">
       {/* soft brand glow */}
@@ -107,7 +101,7 @@ function Cover({ profiles, signed }: { profiles: Profile[]; signed: number }) {
 
           <Reveal delay={0.16}>
             <p className="mt-8 max-w-xl text-lg leading-relaxed text-ink-soft">
-              {site.classSize} builders. One season of workflows, agents and late-night debugging. This is who we
+              One cohort of builders. One season of workflows, agents and late-night debugging. This is who we
               are, in our own words.
             </p>
           </Reveal>
@@ -116,11 +110,8 @@ function Cover({ profiles, signed }: { profiles: Profile[]; signed: number }) {
             <dl className="mt-10 grid max-w-xl grid-cols-3 border-y border-line">
               <Stat label="Programme" value="AI Automation Eng." />
               <Stat label="Class of" value={site.year} />
-              <Stat label="Signed" value={`${signed} / ${site.classSize}`} />
+              <Stat label="Signed" value={String(signed)} />
             </dl>
-            <div className="mt-4 h-1 max-w-xl overflow-hidden rounded-full bg-line" aria-hidden>
-              <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
-            </div>
           </Reveal>
 
           <Reveal delay={0.32}>
@@ -131,12 +122,12 @@ function Cover({ profiles, signed }: { profiles: Profile[]; signed: number }) {
               >
                 Sign the yearbook
               </Link>
-              <Link
+              <a
                 href="#class"
                 className="rounded-full px-6 py-3.5 font-medium text-ink ring-1 ring-line transition hover:bg-card"
               >
                 Meet the class ↓
-              </Link>
+              </a>
             </div>
           </Reveal>
         </div>

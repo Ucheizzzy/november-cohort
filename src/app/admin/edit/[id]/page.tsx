@@ -17,6 +17,7 @@ export default async function AdminEditPage({ params }: { params: Promise<{ id: 
     fullName: profile.fullName,
     preferredName: profile.preferredName,
     email: profile.email,
+    phone: profile.phone,
     location: profile.location,
     headline: profile.headline,
     bio: profile.bio,

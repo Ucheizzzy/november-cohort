@@ -4,7 +4,7 @@ import { adminListProfiles } from "@/lib/backend";
 export const dynamic = "force-dynamic";
 
 const COLUMNS = [
-  "fullName", "preferredName", "email", "status", "location", "headline", "bio", "quote",
+  "fullName", "preferredName", "email", "phone", "status", "location", "headline", "bio", "quote",
   "mostLikelyTo", "favoriteTool", "memory", "funFact", "linkedin", "github", "website",
   "photoUrl", "createdAt", "updatedAt",
 ] as const;

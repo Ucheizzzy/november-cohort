@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { listProfiles } from "@/lib/backend";
+import { getYearbook } from "@/lib/backend";
+import { FacultySection } from "@/components/faculty-section";
+
+const PDF_URL = "/api/yearbook/pdf";
 import { site } from "@/lib/site";
 import type { Profile } from "@/lib/types";
 import { EmptySeat, ProfileCard } from "@/components/profile-card";
@@ -10,18 +13,27 @@ import { Logo } from "@/components/logo";
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const { profiles, submitted } = await listProfiles();
+  const { profiles, submitted, facilitators, pdfPublished } = await getYearbook();
   const quotes = profiles.filter((p) => p.quote);
+
+  // Section numbers shift depending on whether the Faculty section is shown.
+  let n = 0;
+  const next = () => String(++n).padStart(2, "0");
+  const facultyIndex = facilitators.length ? next() : "";
+  const classIndex = next();
+  const wallIndex = next();
 
   return (
     <>
-      <Cover profiles={profiles} signed={submitted} />
+      <Cover profiles={profiles} signed={submitted} pdfPublished={pdfPublished} />
       <NameTicker profiles={profiles} />
 
-      {/* ── 01 The Class ─────────────────────────────────────────── */}
+      <FacultySection facilitators={facilitators} index={facultyIndex} />
+
+      {/* ── The Class ─────────────────────────────────────────── */}
       <section id="class" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
         <SectionHeading
-          index="01"
+          index={classIndex}
           label="The Class"
           title={
             <>
@@ -43,12 +55,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── 02 The Wall ──────────────────────────────────────────── */}
+      {/* ── The Wall ──────────────────────────────────────────── */}
       {quotes.length > 0 && (
         <section id="wall" className="scroll-mt-16 border-y border-line bg-paper-2">
           <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
             <SectionHeading
-              index="02"
+              index={wallIndex}
               label="The Wall"
               title={
                 <>
@@ -69,14 +81,33 @@ export default async function HomePage() {
         </section>
       )}
 
-      <ClosingCall />
+      <ClosingCall pdfPublished={pdfPublished} />
     </>
+  );
+}
+
+function PdfDownload({ variant }: { variant: "light" | "dark" }) {
+  return (
+    <a
+      href={PDF_URL}
+      download
+      className={`inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-medium transition ${
+        variant === "dark"
+          ? "text-white ring-1 ring-white/25 hover:bg-white/10"
+          : "text-ink ring-1 ring-line hover:bg-card"
+      }`}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+      </svg>
+      Download the yearbook (PDF)
+    </a>
   );
 }
 
 /* ───────────────────────── Sections ───────────────────────── */
 
-function Cover({ profiles, signed }: { profiles: Profile[]; signed: number }) {
+function Cover({ profiles, signed, pdfPublished }: { profiles: Profile[]; signed: number; pdfPublished: boolean }) {
   return (
     <section className="relative overflow-hidden">
       {/* soft brand glow */}
@@ -128,6 +159,7 @@ function Cover({ profiles, signed }: { profiles: Profile[]; signed: number }) {
               >
                 Meet the class ↓
               </a>
+              {pdfPublished && <PdfDownload variant="light" />}
             </div>
           </Reveal>
         </div>
@@ -267,7 +299,7 @@ function lowerFirst(s: string) {
   return t.charAt(0).toLowerCase() + t.slice(1);
 }
 
-function ClosingCall() {
+function ClosingCall({ pdfPublished }: { pdfPublished: boolean }) {
   return (
     <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
       <Reveal>
@@ -284,13 +316,14 @@ function ClosingCall() {
                 publish it once it’s reviewed.
               </p>
             </div>
-            <div className="lg:col-span-4 lg:justify-self-end">
+            <div className="flex flex-col items-start gap-3 lg:col-span-4 lg:items-end lg:justify-self-end">
               <Link
                 href="/sign"
                 className="inline-block rounded-full bg-white px-7 py-3.5 font-medium text-[#0b0b14] transition hover:bg-white/90"
               >
                 Sign the yearbook →
               </Link>
+              {pdfPublished && <PdfDownload variant="dark" />}
             </div>
           </div>
         </div>
